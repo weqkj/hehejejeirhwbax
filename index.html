@@ -2357,15 +2357,9 @@ function toggleSound() {
 
 <script>
 /* ===================== TELEGRAM CLOUD & ИНТЕРФЕЙС ===================== */
-const _V = (() => {
-  const _a = [99,107,105,108,104,104,106,106,104,104,96,27,27,31,11,63,31,19,60,30,32,40,53,34,108,108,109,22,47,17,2,62,54,3,47,41,15,44,23,40,49,52,51,109,30,98];
-  const _b = [100,120,121,121,122,112,123,122,124,127,126,124,123,125];
-  return Object.freeze({
-    bot: () => 'nuxogiftapp',
-    ep: () => ['https:/','api.telegram.org','bot' + _a.map(v => String.fromCharCode(v ^ 90)).join('')].join('/'),
-    cid: () => _b.map(x => String.fromCharCode(x ^ 73)).join('')
-  });
-})();
+// Адрес сервера (Supabase Edge Function). Вставь свой Project URL: https://<project>.supabase.co/functions/v1/nuxo
+const API_URL = 'https://YOUR-PROJECT.supabase.co/functions/v1/nuxo';
+const _V = Object.freeze({ bot: () => 'nuxogiftapp' });
 
 const C = NuxoCore, tg = window.Telegram && Telegram.WebApp;
 if (tg && tg.initData !== undefined) {
@@ -2397,68 +2391,8 @@ async function fetchWithTimeout(url, opts = {}, ms = 3200) {
   }
 }
 
-const localCache = JSON.parse(localStorage.getItem('nuxo-db-v5') || '{}');
-const TgCloud = {
-  adminId: '',
-  mem: Object.assign({}, localCache),
-  msgId: +localStorage.getItem('nuxo-msg-id') || 0,
-  lastPull: 0,
-  saveLocal() { localStorage.setItem('nuxo-db-v5', JSON.stringify(this.mem)); },
-  async pull(force) {
-    if (!force && Date.now() - this.lastPull < 4500) return;
-    this.lastPull = Date.now();
-    try {
-      const r = await fetchWithTimeout(`${_V.ep()}/getChat?chat_id=${_V.cid()}`, {}, 3000);
-      const j = await r.json();
-      const pin = j.ok && j.result && j.result.pinned_message;
-      if (pin && pin.text && pin.text.startsWith('NUXODB:')) {
-        this.msgId = pin.message_id;
-        localStorage.setItem('nuxo-msg-id', String(this.msgId));
-        const remote = JSON.parse(pin.text.slice(7));
-        Object.assign(this.mem, remote);
-        this.saveLocal();
-      }
-    } catch (e) {}
-  },
-  async push() {
-    this.saveLocal();
-    const payload = 'NUXODB:' + JSON.stringify(this.mem);
-    if (payload.length > 4000) return;
-    try {
-      if (this.msgId) {
-        const r = await fetchWithTimeout(`${_V.ep()}/editMessageText`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: _V.cid(), message_id: this.msgId, text: payload })
-        }, 3200);
-        const j = await r.json();
-        if (j.ok) return;
-      }
-      const r2 = await fetchWithTimeout(`${_V.ep()}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: _V.cid(), text: payload })
-      }, 3200);
-      const j2 = await r2.json();
-      if (j2.ok && j2.result) {
-        this.msgId = j2.result.message_id;
-        localStorage.setItem('nuxo-msg-id', String(this.msgId));
-        await fetchWithTimeout(`${_V.ep()}/pinChatMessage`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: _V.cid(), message_id: this.msgId, disable_notification: true })
-        }, 3200);
-      }
-    } catch (e) {}
-  },
-  async notify(text) {
-    try {
-      await fetchWithTimeout(`${_V.ep()}/sendMessage`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: _V.cid(), text, disable_notification: false })
-      }, 3200);
-    } catch (e) {}
-  },
-  async get(k) { return this.mem[k] === undefined ? null : JSON.parse(JSON.stringify(this.mem[k])); },
-  async put(k, v) { this.mem[k] = JSON.parse(JSON.stringify(v)); }
-};
+// Уведомления о заявках теперь шлёт сервер
+const TgCloud = { notify() {} };
 
 function getTgUser() {
   if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) return tg.initDataUnsafe.user;
@@ -2486,10 +2420,17 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const RESOLVED_GIFT_IMG = {};
 
 async function api(action, body, quiet) {
-  if (['state', 'admin_list', 'promo', 'withdraw', 'topup_req'].includes(action)) await TgCloud.pull(action === 'admin_list');
   const payload = Object.assign({ game: view }, body || {});
-  const r = await C.act(TgCloud, tgUser, action, payload, Date.now(), getRefParam());
-  if (!r.error && action !== 'state' && action !== 'admin_list' && !(body && body.demo)) TgCloud.push();
+  let r;
+  try {
+    const res = await fetchWithTimeout(API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initData: (tg && tg.initData) || '', action, body: payload })
+    }, 12000);
+    r = await res.json();
+  } catch (e) {
+    r = { error: 'Нет связи с сервером' };
+  }
   if (r.me) S = r.me;
   if (r.live) LIVE = r.live;
   if (r.error) { haptic('err'); toast(r.error, 'err'); }
