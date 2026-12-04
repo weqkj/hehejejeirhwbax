@@ -9,7 +9,11 @@ import { NuxoCore } from './core.js';
 const BOT_TOKEN = Deno.env.get('BOT_TOKEN') ?? '';
 const APP_URL = Deno.env.get('APP_URL') ?? 'https://weqkj.github.io/hehejejeirhwbax/';
 const DB_URL = (Deno.env.get('SUPABASE_URL') ?? '') + '/rest/v1/kv';
-const SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+// Ключ сервера: старый service_role или новый sb_secret_… (на новых проектах)
+const SRK = (() => {
+  try { const k = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'); const v = Object.values(k)[0]; if (v) return String(v); } catch { /* */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+})();
 const OLD_CHANNEL = Deno.env.get('DB_CHANNEL') ?? '-1003923567524'; // откуда забрать старую базу и куда слать заявки
 const COVER = 'https://raw.githubusercontent.com/weqkj/hehejejeirhwbax/main/bot/cover.jpg';
 
@@ -47,7 +51,9 @@ async function verifyInitData(initData: string) {
 }
 
 // ---------- Хранилище: таблица kv(k text primary key, v jsonb) ----------
-const dbHeaders = { apikey: SRK, Authorization: `Bearer ${SRK}`, 'Content-Type': 'application/json' };
+const dbHeaders: Record<string, string> = SRK.startsWith('sb_')
+  ? { apikey: SRK, 'Content-Type': 'application/json' }
+  : { apikey: SRK, Authorization: `Bearer ${SRK}`, 'Content-Type': 'application/json' };
 function makeStore() {
   const cache = new Map<string, unknown>();
   const dirty = new Set<string>();
