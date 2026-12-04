@@ -2831,13 +2831,13 @@ async function saveClientSeed() {
 }
 
 const DOKIS = [
-  { n: 'Нацуки', c: '#ff7eb6', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/5/5d/Schoolc.png/revision/latest?cb=20171209190000',
+  { n: 'Нацуки', c: '#ff7eb6', img: 'natsukiii.png',
     t: ['Ну привет. Не думай, что я рада тебя видеть… просто открой уже кейс!', 'О, ты пришёл! Только не говори, что манга — это не литература.'] },
-  { n: 'Юри', c: '#a98bff', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/1/13/2l1.png/revision/latest?cb=20171209145125',
+  { n: 'Юри', c: '#a98bff', img: 'yuri.png',
     t: ['Ах… з-здравствуй. Я рада, что ты заглянул в клуб.', 'Привет… Надеюсь, тебе повезёт. Я заварила чай, если что.'] },
-  { n: 'Сайори', c: '#5fb4ff', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/e/e2/Say1.png/revision/latest?cb=20171209202414',
+  { n: 'Сайори', c: '#5fb4ff', img: 'sayori.png',
     t: ['Приве-е-ет! Ура, ты здесь! Давай откроем что-нибудь классное!', 'Эхе-хе, доброе утро! Я опять проспала, но тебя дождалась!'] },
-  { n: 'Моника', c: '#5ecf8a', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/5/50/Mon11.png/revision/latest?cb=20171209195609',
+  { n: 'Моника', c: '#5ecf8a', img: 'Monika.png',
     t: ['Привет! Добро пожаловать в Литературный клуб. Я так ждала тебя~', 'О, это ты! Я рада, что ты снова здесь. Только ты и я, правда?'] }
 ];
 let DOKI_CUR = null;
@@ -2873,7 +2873,7 @@ function vCase(m) {
   vCase._last = c.id;
   const dokiHtml = DOKI_CUR ? `
   <div class="card doki-greet" style="padding-bottom:0">
-    <img src="${DOKI_CUR.img}" alt="${DOKI_CUR.n}" referrerpolicy="no-referrer">
+    <img src="${DOKI_CUR.img}" alt="${DOKI_CUR.n}">
     <div class="doki-bubble"><b style="color:${DOKI_CUR.c}">${DOKI_CUR.n}</b>${DOKI_CUR.line}</div>
   </div>` : '';
 
