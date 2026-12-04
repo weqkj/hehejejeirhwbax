@@ -634,6 +634,13 @@ h2 {
   transition: transform 0.4s var(--ease);
 }
 .case-card:hover .case-center { transform: scale(1.08); }
+.case-img { width: 132px; height: 132px; object-fit: contain; display: block; }
+.case-hero { width: 150px; height: 150px; object-fit: contain; display: block; margin: 0 auto 6px; }
+.doki-greet { display: flex; align-items: flex-end; gap: 12px; padding: 12px 14px 0; overflow: hidden; animation: dokiIn .5s var(--ease); }
+.doki-greet img { width: 110px; height: 150px; object-fit: cover; object-position: top; flex-shrink: 0; }
+.doki-bubble { flex: 1; margin-bottom: 14px; padding: 11px 13px; border-radius: 16px 16px 16px 4px; background: var(--surface-3); border: 1px solid var(--border); font-size: 13px; line-height: 1.4; }
+.doki-bubble b { display: block; font-size: 12px; margin-bottom: 3px; }
+@keyframes dokiIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
 .case-foot {
   padding: 12px;
@@ -1862,18 +1869,20 @@ function toggleSound() {
   // Шансы на NFT крайне малы и не показываются в UI (работает SHA-256 Provably Fair).
   // Кейс друга: содержит только NFT, открывается за 5 друзей (минимум 3 с депозитом >= 100 NC).
   const CASES = [
-    { id: 'daily',   name: 'Ежедневный', price: 0, free: 'daily', badge: '24ч', cover: 'bear',
+    { id: 'daily', img: 'ежедневка.png',   name: 'Ежедневный', price: 0, free: 'daily', badge: '24ч', cover: 'bear',
       drops: [['c1',36],['c2',27],['c3',18],['c4',10],['c5',5.5],['c6',2.5],['bear',1]] },
-    { id: 'friend',  name: 'Кейс друга', price: 0, free: 'friend', badge: 'NFT · 5 друзей', cover: 'bunny',
+    { id: 'friend', img: 'friend.png',  name: 'Кейс друга', price: 0, free: 'friend', badge: 'NFT · 5 друзей', cover: 'bunny',
       drops: [['lolpop',48],['cream',27],['medal',14],['hcake',6.5],['sword',3],['globe',1.1],['bunny',0.35],['erose',0.05]] },
-    { id: 'starter', name: 'Starter',    price: 55, badge: 'Базовый', cover: 'cream',
+    { id: 'starter', img: 'starter.png', name: 'Starter',    price: 55, badge: 'Базовый', cover: 'cream',
       drops: [['bear',48],['heart',31],['rose',14.8],['rocket',6.05],['lolpop',0.11],['cream',0.04]] },
-    { id: 'lucky',   name: 'Lucky',      price: 350, badge: 'Популярный', cover: 'sword',
+    { id: 'lucky', img: 'lucky.png',   name: 'Lucky',      price: 350, badge: 'Популярный', cover: 'sword',
       drops: [['bear',26],['heart',24],['rose',28],['rocket',21.32],['lolpop',0.32],['cream',0.18],['medal',0.11],['hcake',0.05],['sword',0.02]] },
-    { id: 'hot',     name: 'Hot',        price: 480, badge: 'Редкие', cover: 'globe',
+    { id: 'hot', img: 'hot.png',     name: 'Hot',        price: 480, badge: 'Редкие', cover: 'globe',
       drops: [['rose',49],['rocket',49.64],['lolpop',0.52],['cream',0.36],['medal',0.22],['hcake',0.13],['sword',0.08],['globe',0.038],['bunny',0.012]] },
-    { id: 'royal',   name: 'Royal',      price: 1350, badge: 'Топ', cover: 'shard',
-      drops: [['rocket',88],['lolpop',5.2],['cream',3.2],['medal',1.8],['hcake',0.95],['globe',0.48],['bunny',0.22],['erose',0.08],['tbear',0.035],['ring',0.02],['watch',0.01],['shard',0.005]] }
+    { id: 'royal', img: 'royal.png',   name: 'Royal',      price: 1350, badge: 'Топ', cover: 'shard',
+      drops: [['rocket',88],['lolpop',5.2],['cream',3.2],['medal',1.8],['hcake',0.95],['globe',0.48],['bunny',0.22],['erose',0.08],['tbear',0.035],['ring',0.02],['watch',0.01],['shard',0.005]] },
+    { id: 'doki', img: 'dokisdoki!.png', name: 'Doki Doki', price: 250, badge: 'Literature Club', cover: 'heart',
+      drops: [['heart',40],['rose',34],['bear',15],['rocket',10.4],['lolpop',0.3],['cream',0.15],['hcake',0.1],['erose',0.05]] }
   ];
 
   const rand = () => {
@@ -2613,6 +2622,7 @@ function renderNav() {
 }
 
 function go(v, p) {
+  if (v === 'case') vCase._last = null;
   audioEngine.uiPop();
   haptic('light');
   stopCrashLoop();
@@ -2721,7 +2731,7 @@ function vCases(m) {
     <div class="case-card" onclick="go('case','${c.id}')">
       <div class="case-art">
         <span class="case-badge">${c.badge}</span>
-        <div class="case-center">${nft(centerGift, 96)}</div>
+        <div class="case-center">${c.img ? `<img src="${encodeURI(c.img)}" alt="${esc(c.name)}" class="case-img" loading="lazy" onerror="this.outerHTML=nft('${centerGift}',96)">` : nft(centerGift, 96)}</div>
       </div>
       <div class="case-foot">
         <div class="case-title">${c.name}</div>
@@ -2820,6 +2830,18 @@ async function saveClientSeed() {
   }
 }
 
+const DOKIS = [
+  { n: 'Нацуки', c: '#ff7eb6', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/5/5d/Schoolc.png/revision/latest?cb=20171209190000',
+    t: ['Ну привет. Не думай, что я рада тебя видеть… просто открой уже кейс!', 'О, ты пришёл! Только не говори, что манга — это не литература.'] },
+  { n: 'Юри', c: '#a98bff', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/1/13/2l1.png/revision/latest?cb=20171209145125',
+    t: ['Ах… з-здравствуй. Я рада, что ты заглянул в клуб.', 'Привет… Надеюсь, тебе повезёт. Я заварила чай, если что.'] },
+  { n: 'Сайори', c: '#5fb4ff', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/e/e2/Say1.png/revision/latest?cb=20171209202414',
+    t: ['Приве-е-ет! Ура, ты здесь! Давай откроем что-нибудь классное!', 'Эхе-хе, доброе утро! Я опять проспала, но тебя дождалась!'] },
+  { n: 'Моника', c: '#5ecf8a', img: 'https://static.wikia.nocookie.net/doki-doki-literature-club/images/5/50/Mon11.png/revision/latest?cb=20171209195609',
+    t: ['Привет! Добро пожаловать в Литературный клуб. Я так ждала тебя~', 'О, это ты! Я рада, что ты снова здесь. Только ты и я, правда?'] }
+];
+let DOKI_CUR = null;
+
 function vCase(m) {
   cancelAnimationFrame(CASE_RAF);
   const c = C.CASES.find(x => x.id === param) || C.CASES[0];
@@ -2842,8 +2864,23 @@ function vCase(m) {
     </div>
   </div>` : '';
 
+  if (c.id === 'doki') {
+    if (!DOKI_CUR || vCase._last !== 'doki') {
+      const d = DOKIS[Math.floor(Math.random() * DOKIS.length)];
+      DOKI_CUR = { ...d, line: d.t[Math.floor(Math.random() * d.t.length)] };
+    }
+  } else DOKI_CUR = null;
+  vCase._last = c.id;
+  const dokiHtml = DOKI_CUR ? `
+  <div class="card doki-greet" style="padding-bottom:0">
+    <img src="${DOKI_CUR.img}" alt="${DOKI_CUR.n}" referrerpolicy="no-referrer">
+    <div class="doki-bubble"><b style="color:${DOKI_CUR.c}">${DOKI_CUR.n}</b>${DOKI_CUR.line}</div>
+  </div>` : '';
+
   m.innerHTML = `
+  ${dokiHtml}
   <div class="card" style="text-align:center;padding:18px 14px">
+    ${c.img ? `<img src="${encodeURI(c.img)}" alt="${esc(c.name)}" class="case-hero" onerror="this.remove()">` : ''}
     <span class="tag ${c.free ? 'inv' : ''}">${CASE_OPT.demo ? 'Демо-режим' : (c.free === 'friend' ? 'NFT · За друзей' : (c.free ? 'Бесплатно' : c.price + ' NC'))}</span>
     <div class="display" style="font-size:20px;font-weight:700;margin-top:8px">${c.name}</div>
   </div>
