@@ -1970,7 +1970,7 @@ function toggleSound() {
   const ONLINE_TTL = 3 * 60 * 1000;
 
   function pickWithRoll(drops, unitRoll) {
-    let r = unitRoll * 100, acc = 0;
+    let r = unitRoll * drops.reduce((s, d) => s + d[1], 0), acc = 0;
     for (const [id, w] of drops) {
       acc += w;
       if (r < acc) return id;
@@ -2144,7 +2144,9 @@ function toggleSound() {
         const rollInput = `${pf.serverSeed}:${pf.clientSeed}:${pf.nonce}:${c.id}`;
         const rollHash = await sha256Hex(rollInput);
         const unitRoll = parseInt(rollHash.slice(0, 8), 16) / 0x100000000;
-        const id = pickWithRoll(c.drops, unitRoll);
+        // В демо дорогие призы выпадают заметно чаще (вес × стоимость^1.5)
+        const drops = b.demo ? c.drops.map(([gid, w]) => [gid, w * Math.pow(GIFTS[gid].v, 1.5)]) : c.drops;
+        const id = pickWithRoll(drops, unitRoll);
 
         const proof = {
           caseName: c.name,
