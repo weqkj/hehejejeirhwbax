@@ -2419,15 +2419,30 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 // Кэш уже проверенных URL для каждого подарка (заполняется на экране загрузки)
 const RESOLVED_GIFT_IMG = {};
 
+let SERVER_TIME_OFFSET = 0;
+function serverNow() { return Date.now() + SERVER_TIME_OFFSET; }
+
 async function api(action, body, quiet) {
   const payload = Object.assign({ game: view }, body || {});
   let r;
   try {
+    const t0 = Date.now();
     const res = await fetchWithTimeout(API_URL, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ initData: (tg && tg.initData) || '', action, body: payload })
     }, 12000);
+    const hdrDate = res.headers && res.headers.get('date');
+    if (hdrDate) {
+      const srvMs = Date.parse(hdrDate);
+      if (!isNaN(srvMs)) {
+        const rtt = Math.max(0, Date.now() - t0);
+        SERVER_TIME_OFFSET = (srvMs + Math.round(rtt / 2)) - Date.now();
+      }
+    }
     r = await res.json();
+    if (r && typeof r.serverTime === 'number') {
+      SERVER_TIME_OFFSET = r.serverTime - Date.now();
+    }
   } catch (e) {
     r = { error: 'Нет связи с сервером' };
   }
@@ -3066,7 +3081,17 @@ function hashRound(id) {
   h = (h ^ (h >>> 15)) >>> 0;
   return h / 4294967296;
 }
+function getRocketOverride() {
+  try {
+    const raw = localStorage.getItem('nuxo-rocket-override');
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
 function crashPointForRound(id) {
+  const ov = getRocketOverride();
+  if (ov && Number(ov.roundId) === id && Number(ov.cp) >= 1.00) {
+    return Math.max(1.00, Math.min(50.00, Number(ov.cp)));
+  }
   const r = hashRound(id * 9973 + 17);
   if (r < 0.04) return 1.00;
   return Math.max(1.01, Math.min(50.00, Math.floor((0.96 / (1 - r)) * 100) / 100));
@@ -3138,7 +3163,7 @@ function setAutoMult(val) {
 }
 
 function vCrash(m) {
-  const st = getSyncState(Date.now());
+  const st = getSyncState(serverNow());
   ensureCrashHistory(st.id);
   const skinIdx = st.id % ROCKET_SKINS.length;
   CR.lastRoundId = -1;
@@ -3250,7 +3275,7 @@ async function crashAction() {
   if (CR.busy) return;
   audioEngine.init();
   haptic('medium');
-  const st = getSyncState(Date.now());
+  const st = getSyncState(serverNow());
 
   if (st.phase === 'fly' && CR.myBet && CR.myBet.roundId === st.id && !CR.myBet.cashed) {
     await doCashout(st.mult);
@@ -3303,7 +3328,7 @@ function startCrashLoop() {
   stopCrashLoop();
   const tick = () => {
     if (view !== 'crash') return;
-    const st = getSyncState(Date.now());
+    const st = getSyncState(serverNow());
     const sky = $('sky'), mu = $('mu'), stEl = $('st'), wbar = $('wbar'), wfill = $('wfill'), rk = $('rk'), cb = $('cb');
     if (!sky || !mu) return;
 
@@ -3602,6 +3627,18 @@ async function vAdmin(m) {
   m.innerHTML = `
   <div class="row"><h2>Админ-панель</h2><button class="btn s t" onclick="vAdmin($('main'))">${ico('refresh-cw', 15)} Обновить</button></div>
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
+    <b>Управление ракетой (подкрутка X)</b>
+    <div class="grid2">
+      <input class="inp" id="rk-x" type="number" step="0.01" min="1" max="50" value="2.50" placeholder="Нужный X (напр. 2.5)" />
+      <input class="inp" id="rk-delay" type="number" min="1" max="100" value="1" placeholder="Через сколько раундов" />
+    </div>
+    <div class="grid2">
+      <button class="btn" onclick="adminSetRocket()">${ico('rocket', 16)} Запланировать X</button>
+      <button class="btn t" onclick="adminClearRocket()">Сбросить</button>
+    </div>
+    <div id="rk-status" class="t2" style="margin:0">${(() => { const ov = getRocketOverride(); return ov ? `Запланировано: ${ov.cp}x на раунд #${ov.roundId}` : 'Нет активной подкрутки'; })()}</div>
+  </div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px">
     <b>Выдать Nu Coin</b>
     <input class="inp" id="gt" placeholder="@username или ID игрока" />
     <input class="inp" id="ga" type="number" placeholder="Сумма NC (например: 500)" />
@@ -3657,6 +3694,20 @@ async function adminGrant() {
 async function adminPromo() {
   const r = await api('admin_promo', { code: $('pcode').value, amount: $('pam').value, uses: $('pus').value });
   if (r.ok) { toast('Промокод создан', 'ok'); vAdmin($('main')); }
+}
+function adminSetRocket() {
+  const cp = Math.max(1.00, Math.min(50.00, Number($('rk-x').value) || 2.00));
+  const delay = Math.max(1, Math.min(100, Math.floor(Number($('rk-delay').value) || 1)));
+  const st = getSyncState(serverNow());
+  const roundId = st.id + delay;
+  localStorage.setItem('nuxo-rocket-override', JSON.stringify({ roundId, cp: Math.round(cp * 100) / 100 }));
+  toast(`Ракета ${cp.toFixed(2)}x запланирована на раунд #${roundId} (через ${delay})`, 'ok');
+  vAdmin($('main'));
+}
+function adminClearRocket() {
+  localStorage.removeItem('nuxo-rocket-override');
+  toast('Подкрутка ракеты сброшена', 'ok');
+  vAdmin($('main'));
 }
 
 /* ===================== ПРЕДЗАГРУЗЧИК ВСЕХ РЕСУРСОВ ПРИ СТАРТЕ ===================== */
