@@ -3090,7 +3090,7 @@ function getRocketOverride() {
 function crashPointForRound(id) {
   const ov = getRocketOverride();
   if (ov && Number(ov.roundId) === id && Number(ov.cp) >= 1.00) {
-    return Math.max(1.00, Math.min(50.00, Number(ov.cp)));
+    return Math.max(1.00, Number(ov.cp));
   }
   const r = hashRound(id * 9973 + 17);
   if (r < 0.04) return 1.00;
@@ -3629,7 +3629,7 @@ async function vAdmin(m) {
   <div class="card" style="display:flex;flex-direction:column;gap:10px">
     <b>Управление ракетой (подкрутка X)</b>
     <div class="grid2">
-      <input class="inp" id="rk-x" type="number" step="0.01" min="1" max="50" value="2.50" placeholder="Нужный X (напр. 2.5)" />
+      <input class="inp" id="rk-x" type="number" step="0.01" min="1" value="2.50" placeholder="Нужный X (напр. 2.5)" />
       <input class="inp" id="rk-delay" type="number" min="1" max="100" value="1" placeholder="Через сколько раундов" />
     </div>
     <div class="grid2">
@@ -3696,7 +3696,7 @@ async function adminPromo() {
   if (r.ok) { toast('Промокод создан', 'ok'); vAdmin($('main')); }
 }
 function adminSetRocket() {
-  const cp = Math.max(1.00, Math.min(50.00, Number($('rk-x').value) || 2.00));
+  const cp = Math.max(1.00, Number($('rk-x').value) || 2.00);
   const delay = Math.max(1, Math.min(100, Math.floor(Number($('rk-delay').value) || 1)));
   const st = getSyncState(serverNow());
   const roundId = st.id + delay;
