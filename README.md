@@ -1,16 +1,27 @@
-# Nuxo Web Client
+# Web Starter Template
 
-A lightweight, single-page web application with server-time synchronization and a modular client architecture.
+![Status](https://img.shields.io/badge/status-active-brightgreen)
+![Hosting](https://img.shields.io/badge/hosted%20on-GitHub%20Pages-blue)
+![HTML5](https://img.shields.io/badge/HTML5-single--file-orange)
 
-## Overview
+A minimal, self-contained web starter template designed for static hosting on **GitHub Pages**.
 
-- **Single-file frontend** (`index.html`) with responsive layout and theme variables.
-- **Server-time sync** for consistent client state across devices.
-- **Modular structure** with supporting scripts in `tools/`, `bot/`, and `supabase/`.
+## ✨ Features
 
-## Structure
+- **Zero-build setup** — runs directly from `index.html` without bundlers or extra dependencies.
+- **Responsive UI** — adaptive layout with CSS custom properties.
+- **Client-side sync** — lightweight state and time synchronization helpers.
 
-- `index.html` — Main web interface and client logic.
-- `supabase/` — Backend configuration and edge functions.
-- `bot/` — Automation and integration scripts.
-- `tools/` — Helper utilities.
+## 📁 Project Structure
+
+| Path | Description |
+| :--- | :--- |
+| `index.html` | Main entry point and client interface |
+| `supabase/` | Backend configuration and edge functions |
+| `bot/` | Automation scripts |
+| `tools/` | Utility helpers |
+
+## 🚀 Deployment
+
+1. Push changes to the `main` branch.
+2. Enable **GitHub Pages** in repository **Settings → Pages** (Source: `Deploy from a branch`, Branch: `main`).
